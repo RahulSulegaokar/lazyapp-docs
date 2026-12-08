@@ -10367,6 +10367,15 @@
                       "either"
                     ]
                   },
+                  "number_kind": {
+                    "type": "string",
+                    "enum": [
+                      "api",
+                      "business_app",
+                      "choose"
+                    ],
+                    "description": "Which number the link connects. `api` (the default) is a number used only through the API. `business_app` keeps the number in the WhatsApp Business app on the owner's phone as well (Meta's coexistence). `choose` lets the person pick on the connect page."
+                  },
                   "redirect_url": {
                     "type": "string",
                     "maxLength": 2048,
@@ -12624,6 +12633,153 @@
             }
           }
         ]
+      }
+    },
+    "/v1/conversations/{conversation}/thread-control": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Pass, take or release a chat",
+        "description": "Changes who answers the chat when the number is shared with another responder through Meta's Conversation Routing (a human team, another app, or Meta Business Agent). Calls Meta's thread control for the contact, then updates `thread_owner_role` on the conversation.\n\n- `pass` hands the chat on. Only the current owner can pass. Without `target_role`, it goes to the escalation partner.\n- `take` claims the chat. Only the escalation partner can take.\n- `release` leaves the chat with no owner. Meta sends no handover event for a release.\n\nThe business has to set up Conversation Routing in Meta Business Suite first. Until then Meta refuses the request and the response is a `422` carrying Meta's message. Only numbers connected directly to Meta support this.\n\n**Required scope:** `messages:send`",
+        "responses": {
+          "200": {
+            "description": "Meta accepted the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "pass",
+                        "take",
+                        "release"
+                      ]
+                    },
+                    "thread_owner_role": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The owner LazyApp now records: the pass target, `escalation` after a take, `null` after a release."
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Meta's request id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "$ref": "#/components/responses/PlanLimitReached"
+          },
+          "403": {
+            "description": "The key lacks the required scope, or is restricted from this phone number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, the number is not connected directly to Meta, or Meta refused the change (for example, Conversation Routing is not set up).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "conversation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "take",
+                      "release"
+                    ]
+                  },
+                  "target_role": {
+                    "type": "string",
+                    "enum": [
+                      "ai_agent",
+                      "ctwa",
+                      "customer_service",
+                      "escalation",
+                      "marketing",
+                      "utility"
+                    ],
+                    "description": "Only with `pass`. Defaults to `escalation`. `ai_agent` works only where Meta Business Agent is turned on."
+                  },
+                  "metadata": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Passed to the new owner on Meta's handover event."
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/connections/{connection}/block-users": {
@@ -29071,6 +29227,17 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "thread_owner_role": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who answers this chat when the number is shared with another responder through Meta's Conversation Routing, for example `escalation`, `customer_service` or `ai_agent`. `null` when nobody has claimed it, or the number does not use routing. Set from Meta's handover events and from `POST /v1/conversations/{conversation}/thread-control`."
+          },
+          "thread_owner_changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `thread_owner_role` last changed."
           }
         }
       },
@@ -30214,6 +30381,15 @@
               "reconnect",
               "either"
             ]
+          },
+          "number_kind": {
+            "type": "string",
+            "enum": [
+              "api",
+              "business_app",
+              "choose"
+            ],
+            "description": "Which number the link connects. `api` (the default) is a number used only through the API. `business_app` keeps the number in the WhatsApp Business app on the owner's phone as well (Meta's coexistence). `choose` lets the person pick on the connect page."
           },
           "redirect_url": {
             "type": "string",

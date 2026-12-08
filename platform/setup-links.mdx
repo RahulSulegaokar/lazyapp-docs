@@ -44,6 +44,7 @@ For the full connect story (console vs platform, webhooks, reconnect), see [Conn
 | `expires_in_days` | 1–90. Shorter is safer |
 | `use_policy` | `single` burns after one success. `multi` allows `max_uses` |
 | `allowed_connection_type` | `new` for a fresh account, `reconnect` to repair an existing one, `either` |
+| `number_kind` | `api` (default) for a number used only through the API. `business_app` keeps the number in the WhatsApp Business app on the owner's phone as well (Meta calls this coexistence). `choose` lets them pick on the connect page |
 | `redirect_url` | Where the customer lands afterwards |
 | `locale` | Renders the connect screen in their language |
 | `success_webhook_url` / `failure_webhook_url` | Per-link callbacks, in addition to your workspace webhooks |
